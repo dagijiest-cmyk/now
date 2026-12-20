@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+tasks.json
+test_tasks.json
+.venv/
+venv/
+.env
+.DS_Store
