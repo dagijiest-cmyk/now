@@ -1,4 +1,6 @@
 import argparse
+import csv
+import html
 import json
 import sys
 from datetime import datetime
@@ -46,6 +48,32 @@ def list_tasks():
         print(f"{t['id']:>3} {marker} {t['title']}")
 
 
+def markdown_cell(value):
+    text = html.escape(str(value), quote=False)
+    for char in "\\|*_`~[]":
+        text = text.replace(char, "\\" + char)
+    return text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
+
+
+def export_tasks(output_format: str):
+    columns = ("id", "title", "status", "created_at")
+    tasks = load_tasks()
+    if output_format == "csv":
+        writer = csv.DictWriter(
+            sys.stdout, fieldnames=columns, extrasaction="ignore",
+            lineterminator="\n", quoting=csv.QUOTE_ALL,
+        )
+        writer.writeheader()
+        writer.writerows(tasks)
+        return
+
+    print("| " + " | ".join(columns) + " |")
+    print("| " + " | ".join(["---"] * len(columns)) + " |")
+    for task in tasks:
+        cells = (markdown_cell(task[column]) for column in columns)
+        print("| " + " | ".join(cells) + " |")
+
+
 def complete_task(task_id: int):
     tasks = load_tasks()
     for t in tasks:
@@ -70,6 +98,9 @@ def main():
 
     sub.add_parser("list", help="List all tasks")
 
+    p_export = sub.add_parser("export", help="Write all tasks to standard output")
+    p_export.add_argument("--format", choices=("markdown", "csv"), required=True)
+
     p_done = sub.add_parser("done", help="Mark a task as completed")
     p_done.add_argument("id", type=int)
 
@@ -79,6 +110,8 @@ def main():
         add_task(args.title)
     elif args.command == "list":
         list_tasks()
+    elif args.command == "export":
+        export_tasks(args.format)
     elif args.command == "done":
         complete_task(args.id)
 
